@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Snake</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+canvas{background:#1f1c38;max-width:96vw;max-height:calc(100vh - 56px);border-radius:8px;touch-action:none}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+</style></head><body><div class="st" id="s"></div><canvas id="c" width="400" height="400"></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),sc=document.getElementById('s'),N=20,S=20;
+let sn,d,nd,f,sco,dead;
+function food(){do f={x:Math.random()*N|0,y:Math.random()*N|0};while(sn.some(p=>p.x==f.x&&p.y==f.y))}
+function reset(){sn=[{x:10,y:10}];d=nd={x:1,y:0};sco=0;dead=0;food()}
+function step(){if(dead)return;d=nd;const h={x:(sn[0].x+d.x+N)%N,y:(sn[0].y+d.y+N)%N};
+ if(sn.some(p=>p.x==h.x&&p.y==h.y)){dead=1;return}
+ sn.unshift(h);if(h.x==f.x&&h.y==f.y){sco++;food()}else sn.pop()}
+function draw(){x.fillStyle='#1f1c38';x.fillRect(0,0,400,400);x.fillStyle='#ffb703';
+ sn.forEach(p=>x.fillRect(p.x*S+1,p.y*S+1,S-2,S-2));x.fillStyle='#ef476f';x.fillRect(f.x*S+2,f.y*S+2,S-4,S-4);
+ sc.textContent='Score '+sco+(dead?' - Game over. Press Space or tap':'')}
+function turn(m){if(m[0]!=-d.x||m[1]!=-d.y)nd={x:m[0],y:m[1]}}
+addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];
+ if(m){e.preventDefault();turn(m)}if(e.key==' '){e.preventDefault();if(dead)reset()}});
+let sx,sy;c.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;if(dead)reset()});
+c.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;turn(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)])});
+c.onclick=()=>{if(dead)reset()};
+reset();setInterval(()=>{step();draw()},110);
+</script></body></html>

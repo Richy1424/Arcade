@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Whack-a-Mole</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+canvas{background:#1f1c38;max-width:96vw;max-height:calc(100vh - 56px);border-radius:8px;touch-action:none}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+#b{display:grid;grid-template-columns:repeat(3,92px);gap:8px}#b button{height:92px;font-size:44px;border:0;border-radius:50%;background:#4a3320}#b button:active{transform:scale(.92)}</style></head><body><div class="st" id="s"></div><div id="b"></div><button class="go" id="r">Start</button><script>
+const box=document.getElementById('b'),st=document.getElementById('s');
+let sco=0,t=0,cur=-1,iv,mv;
+function render(){box.innerHTML=Array.from({length:9},(_,i)=>'<button data-i="'+i+'">'+(i==cur?'🐹':'🕳️')+'</button>').join('')}
+function upd(){st.textContent='Score '+sco+'   Time '+t}
+function stop(){clearInterval(iv);clearInterval(mv);cur=-1;render();st.textContent='Time up! Score '+sco}
+function start(){clearInterval(iv);clearInterval(mv);sco=0;t=30;upd();
+ iv=setInterval(()=>{t--;upd();if(t<=0)stop()},1000);mv=setInterval(()=>{cur=Math.random()*9|0;render()},700);cur=4;render()}
+box.onpointerdown=e=>{const b=e.target.closest('button');if(b&&t>0&&+b.dataset.i==cur){sco++;cur=-1;render();upd()}};
+document.getElementById('r').onclick=start;render();st.textContent='Press Start';
+</script></body></html>

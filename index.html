@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unblocked Arcade</title>
+<meta name="claude:search" content="A free browser arcade with ten playable games including Snake, 2048, Pong, Minesweeper, Breakout and Flappy-style. Search, filter by category, save favorites and see recently played games. Works on laptops, Chromebooks and phones with a dark and light mode. Similar to an unblocked games site.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Sticky header: site name comes from SITE.name in games.js -->
+<header id="top">
+  <a class="brand" href="#home"><span class="mark"></span><span id="siteName">Arcade</span></a>
+  <input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off">
+  <button id="theme" aria-label="Switch between dark and light mode"></button>
+</header>
+<main id="app"></main>
+<footer id="foot"></footer>
+<script src="games.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
