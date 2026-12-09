@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simon Says</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+canvas{background:#1f1c38;max-width:96vw;max-height:calc(100vh - 56px);border-radius:8px;touch-action:none}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+.pad{display:grid;grid-template-columns:repeat(2,120px);gap:10px}.p{height:120px;border:0;border-radius:18px;opacity:.5;transition:opacity .1s,transform .1s}.p.on{opacity:1;transform:scale(1.05)}</style></head><body><div class="st" id="s"></div><div class="pad" id="b"><button class="p" style="background:#2ecc71"></button><button class="p" style="background:#ef476f"></button><button class="p" style="background:#ffd23f"></button><button class="p" style="background:#4cc9f0"></button></div><button class="go" id="r">Start</button><script>
+const P=[...document.querySelectorAll('.p')],st=document.getElementById('s');
+let seq=[],pos=0,busy=1,ac;
+function beep(i){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=[261,329,392,523][i];g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}}
+function flash(i){P[i].classList.add('on');beep(i);setTimeout(()=>P[i].classList.remove('on'),300)}
+function next(){busy=1;pos=0;seq.push(Math.random()*4|0);st.textContent='Round '+seq.length+' - watch';
+ seq.forEach((v,k)=>setTimeout(()=>flash(v),500+k*600));setTimeout(()=>{busy=0;st.textContent='Round '+seq.length+' - your turn'},500+seq.length*600)}
+function press(i){if(busy)return;flash(i);
+ if(i!=seq[pos]){busy=1;st.textContent='Wrong! You reached round '+seq.length+'. Press Start.';seq=[];return}
+ if(++pos==seq.length){busy=1;setTimeout(next,800)}}
+P.forEach((p,i)=>p.onpointerdown=()=>press(i));
+addEventListener('keydown',e=>{if('1234'.includes(e.key)&&e.key)press(+e.key-1)});
+document.getElementById('r').onclick=()=>{seq=[];next()};st.textContent='Press Start';
+</script></body></html>

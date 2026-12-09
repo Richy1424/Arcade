@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Minesweeper</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+canvas{background:#1f1c38;max-width:96vw;max-height:calc(100vh - 56px);border-radius:8px;touch-action:none}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+#b{display:grid;grid-template-columns:repeat(9,34px);gap:2px}#b button{width:34px;height:34px;padding:0;border:0;border-radius:5px;background:#4b4590;font-weight:700;font-size:16px}#b button.o{background:#2a2650}.n1{color:#4cc9f0}.n2{color:#80ed99}.n3{color:#ff6b6b}.n4,.n5,.n6,.n7,.n8{color:#c77dff}.row{display:flex;gap:8px}.row button{border:0;border-radius:999px;padding:7px 16px;background:#2a2650}</style></head><body><div class="st" id="s"></div><div id="b"></div><div class="row"><button id="fl">Flag mode: off</button><button class="go" id="r">New game</button></div><script>
+const box=document.getElementById('b'),st=document.getElementById('s');
+let cells,over,started,flag=0;
+function nb(i){const r=i/9|0,q=i%9,o=[];for(let a=-1;a<=1;a++)for(let z=-1;z<=1;z++){const y=r+a,w=q+z;if((a||z)&&y>=0&&y<9&&w>=0&&w<9)o.push(y*9+w)}return o}
+function reset(){cells=Array.from({length:81},()=>({m:0,o:0,f:0,n:0}));over=0;started=0;render()}
+function plant(s){let n=0;while(n<10){const i=Math.random()*81|0;
+  if(Math.abs((i/9|0)-(s/9|0))<2&&Math.abs(i%9-s%9)<2)continue;if(!cells[i].m){cells[i].m=1;n++}}
+ cells.forEach((c,i)=>c.n=nb(i).filter(j=>cells[j].m).length)}
+function open(i){const c=cells[i];if(c.o||c.f)return;c.o=1;if(c.m){over=1;return}if(!c.n)nb(i).forEach(open)}
+function flagIt(i){const c=cells[i];if(!c.o&&!over){c.f=!c.f;render()}}
+function render(){const won=started&&!over&&cells.every(c=>c.m||c.o);
+ box.innerHTML=cells.map((c,i)=>{let cl='',t='';
+  if(c.o){cl='o';t=c.m?'💥':c.n||'';if(c.n)cl+=' n'+c.n}else if((over||won)&&c.m)t='💣';else if(c.f)t='🚩';
+  return '<button data-i="'+i+'" class="'+cl+'">'+t+'</button>'}).join('');
+ st.textContent=over?'Boom! Game over':won?'You cleared the field!':'Mines left: '+(10-cells.filter(c=>c.f).length);if(won)over=1}
+box.onclick=e=>{const t=e.target.closest('button');if(!t||over)return;const i=+t.dataset.i;
+ if(flag)return flagIt(i);if(cells[i].f)return;if(!started){plant(i);started=1}open(i);render()};
+box.oncontextmenu=e=>{e.preventDefault();const t=e.target.closest('button');if(t)flagIt(+t.dataset.i)};
+document.getElementById('fl').onclick=e=>{flag=!flag;e.target.textContent='Flag mode: '+(flag?'on':'off')};
+document.getElementById('r').onclick=reset;reset();
+</script></body></html>

@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tic-Tac-Toe</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+canvas{background:#1f1c38;max-width:96vw;max-height:calc(100vh - 56px);border-radius:8px;touch-action:none}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+#b{display:grid;grid-template-columns:repeat(3,92px);gap:6px}#b button{height:92px;font-size:46px;border:0;border-radius:10px;background:#2a2650}#b button:hover{background:#3a3566}.x{color:#ffb703}.o{color:#4cc9f0}</style></head><body><div class="st" id="s"></div><div id="b"></div><button class="go" id="r">New game</button><script>
+const box=document.getElementById('b'),st=document.getElementById('s');
+const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let B,over;
+function win(B){for(const l of L)if(B[l[0]]&&B[l[0]]==B[l[1]]&&B[l[0]]==B[l[2]])return B[l[0]];return B.includes('')?null:'T'}
+function mm(B,p){const w=win(B);if(w)return{s:w=='O'?1:w=='X'?-1:0};let best={s:p=='O'?-2:2};
+ B.forEach((v,i)=>{if(!v){B[i]=p;const r=mm(B,p=='O'?'X':'O');B[i]='';if(p=='O'?r.s>best.s:r.s<best.s)best={s:r.s,m:i}}});return best}
+function reset(){B=Array(9).fill('');over=0;render()}
+function render(){const w=win(B);box.innerHTML=B.map((v,i)=>'<button data-i="'+i+'" class="'+v.toLowerCase()+'">'+v+'</button>').join('');
+ st.textContent=w=='X'?'You win!':w=='O'?'Computer wins':w=='T'?'Draw':'Your turn (X)';over=!!w}
+box.onclick=e=>{const t=e.target.closest('button');if(!t||over)return;const i=+t.dataset.i;if(B[i])return;B[i]='X';
+ if(!win(B)){const em=B.map((v,j)=>v?-1:j).filter(j=>j>=0);B[Math.random()<.2?em[Math.random()*em.length|0]:mm(B,'O').m]='O'}render()};
+document.getElementById('r').onclick=reset;reset();
+</script></body></html>

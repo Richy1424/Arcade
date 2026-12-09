@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pong</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+canvas{background:#1f1c38;max-width:96vw;max-height:calc(100vh - 56px);border-radius:8px;touch-action:none}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+</style></head><body><div class="st" id="s"></div><canvas id="c" width="400" height="300"></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),sc=document.getElementById('s');
+let py=120,ay=120,b,ps=0,as=0,k={};
+function srv(d){b={x:200,y:150,vx:3.6*d,vy:Math.random()*4-2}}srv(1);
+const mv=cy=>{const r=c.getBoundingClientRect();py=(cy-r.top)*300/r.height-30};
+c.addEventListener('mousemove',e=>mv(e.clientY));
+c.addEventListener('touchmove',e=>{e.preventDefault();mv(e.touches[0].clientY)},{passive:false});
+addEventListener('keydown',e=>{k[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>k[e.key]=0);
+function bounce(p){b.vx=Math.sign(-b.vx)*Math.min(9,Math.abs(b.vx)*1.06);b.vy=(b.y-p-30)/6}
+function loop(){
+ if(k.ArrowUp||k.w)py-=5;if(k.ArrowDown||k.s)py+=5;py=Math.max(0,Math.min(240,py));
+ ay+=Math.max(-3.2,Math.min(3.2,b.y-30-ay));ay=Math.max(0,Math.min(240,ay));
+ b.x+=b.vx;b.y+=b.vy;if(b.y<5||b.y>295)b.vy*=-1;
+ if(b.vx<0&&b.x<20&&b.x>8&&b.y>py&&b.y<py+60)bounce(py);
+ if(b.vx>0&&b.x>380&&b.x<392&&b.y>ay&&b.y<ay+60)bounce(ay);
+ if(b.x<0){as++;srv(1)}if(b.x>400){ps++;srv(-1)}
+ x.fillStyle='#1f1c38';x.fillRect(0,0,400,300);x.fillStyle='#3a3566';for(let i=0;i<300;i+=20)x.fillRect(198,i,4,10);
+ x.fillStyle='#ffb703';x.fillRect(10,py,10,60);x.fillRect(380,ay,10,60);x.fillStyle='#fff';x.beginPath();x.arc(b.x,b.y,6,0,7);x.fill();
+ sc.textContent='You '+ps+'  -  '+as+' Computer';requestAnimationFrame(loop)}
+loop();
+</script></body></html>

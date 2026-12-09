@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory Match</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+canvas{background:#1f1c38;max-width:96vw;max-height:calc(100vh - 56px);border-radius:8px;touch-action:none}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+#b{display:grid;grid-template-columns:repeat(4,74px);gap:8px}#b button{height:74px;font-size:36px;border:0;border-radius:10px;background:#4b4590}#b button.o{background:#ffb703}</style></head><body><div class="st" id="s"></div><div id="b"></div><button class="go" id="r">New game</button><script>
+const box=document.getElementById('b'),st=document.getElementById('s');
+const E=['🍎','🍌','🍇','🍓','🍒','🍋','🥝','🍉'];let C,first,lock,moves,found;
+function reset(){C=[...E,...E].sort(()=>Math.random()-.5).map(e=>({e,o:0,d:0}));first=-1;lock=0;moves=0;found=0;render()}
+function render(){box.innerHTML=C.map((c,i)=>'<button data-i="'+i+'" class="'+(c.o||c.d?'o':'')+'">'+(c.o||c.d?c.e:'')+'</button>').join('');
+ st.textContent=found==8?'You won in '+moves+' moves!':'Moves '+moves}
+box.onclick=e=>{const t=e.target.closest('button');if(!t||lock)return;const c=C[+t.dataset.i];if(c.o||c.d)return;c.o=1;
+ if(first<0)first=+t.dataset.i;else{moves++;const f=C[first];
+  if(f.e==c.e){f.d=c.d=1;f.o=c.o=0;found++;first=-1}
+  else{lock=1;first=-1;setTimeout(()=>{f.o=c.o=0;lock=0;render()},700)}}render()};
+document.getElementById('r').onclick=reset;reset();
+</script></body></html>
