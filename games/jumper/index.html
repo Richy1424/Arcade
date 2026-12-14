@@ -1,0 +1,213 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sky Jumper</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+*{box-sizing:border-box}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:4px;overflow:hidden;touch-action:manipulation}
+canvas{display:block;background:#1f1c38;width:400px;height:600px;border-radius:8px;touch-action:none}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+</style></head><body><div class="st" id="s"></div><canvas id="c" width="400" height="600"></canvas><button class="go" id="r">Start</button><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),sc=document.getElementById('s'),btn=document.getElementById('r');
+const W=400,H=600,PW=64,PH=12,PS=26,G=0.4,JUMP=-12.5;
+const GAP=55,GAPR=22,SPEED=6;
+let plats,p,cam,startY,score,state,pause,keys,ptr,ptrX,acc,last,stars;
+let best=0;try{best=+localStorage.getItem('jumper_best')||0}catch(e){best=0}
+
+// scale the fixed 400x600 board to whatever space the frame gives us
+function fit(){
+  const availH=innerHeight-96,availW=innerWidth-16;
+  const s=Math.max(0.2,Math.min(availW/W,availH/H));
+  c.style.width=(W*s)+'px';c.style.height=(H*s)+'px';
+}
+addEventListener('resize',fit);fit();
+
+function makePlat(y){
+  let t='normal',r=Math.random();
+  if(score>60&&r<0.16)t='moving';
+  else if(score>35&&r<0.34)t='break';
+  return {x:4+Math.random()*(W-PW-8),y:y,w:PW,h:PH,type:t,
+    vx:t==='moving'?(Math.random()<.5?-1:1)*(0.8+Math.random()*0.9):0,bv:0,gone:false};
+}
+function reset(){
+  state='ready';pause=0;score=0;cam=0;keys={};ptr=null;last=0;acc=0;
+  plats=[{x:W/2-PW/2,y:520,w:PW,h:PH,type:'normal',vx:0,bv:0,gone:false}];
+  let y=520;
+  for(let i=0;i<9;i++){y-=GAP+Math.random()*GAPR;plats.push(makePlat(y))}
+  p={x:W/2-PS/2,y:520-PS,vx:0,vy:0};
+  startY=p.y;
+  btn.textContent='Start';
+}
+function begin(){ if(state!=='ready')return; state='play';pause=0;p.vy=JUMP;btn.textContent='Restart'; }
+function saveBest(){ if(score>best){best=score;try{localStorage.setItem('jumper_best',best)}catch(e){}} }
+
+stars=[];for(let i=0;i<60;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+0.5,sp:0.15+Math.random()*0.25});
+
+function update(){
+  if(state!=='play'||pause)return;
+  let dir=0;
+  if(keys.arrowleft||keys.a)dir--;
+  if(keys.arrowright||keys.d)dir++;
+  if(ptr!==null){
+    if(ptrX<p.x+PS/2-8)dir=-1;
+    else if(ptrX>p.x+PS/2+8)dir=1;
+    else dir=0;
+  }
+  p.x+=dir*SPEED;
+  if(p.x+PS<0)p.x=W;else if(p.x>W)p.x=-PS;
+
+  p.vy+=G;if(p.vy>14)p.vy=14;
+  const prevFeet=p.y+PS;
+  p.y+=p.vy;
+  const feet=p.y+PS;
+
+  for(const pl of plats){
+    if(pl.vx){
+      pl.x+=pl.vx;
+      if(pl.x<2){pl.x=2;pl.vx*=-1}
+      if(pl.x+pl.w>W-2){pl.x=W-2-pl.w;pl.vx*=-1}
+    }
+    if(pl.gone){pl.bv+=0.35;pl.y+=pl.bv}
+  }
+
+  if(p.vy>0){
+    for(const pl of plats){
+      if(pl.gone)continue;
+      if(prevFeet<=pl.y+2&&feet>=pl.y&&feet<=pl.y+pl.h+16&&p.x+PS>pl.x+2&&p.x<pl.x+pl.w-2){
+        p.y=pl.y-PS;p.vy=JUMP;
+        if(pl.type==='break'){pl.gone=true;pl.bv=1}
+        break;
+      }
+    }
+  }
+
+  const target=p.y-H*0.42;
+  if(target<cam)cam=target;
+  const climbed=startY-p.y;
+  if(climbed>0){
+    const s=Math.floor(climbed/10);
+    if(s>score)score=s;
+  }
+
+  let top=Infinity;
+  for(const pl of plats)if(pl.y<top)top=pl.y;
+  let guard=0;
+  while(top>cam-160&&guard++<80){top-=GAP+Math.random()*GAPR;plats.push(makePlat(top))}
+  plats=plats.filter(pl=>pl.y<cam+H+160);
+
+  if(p.y>cam+H+30){state='over';saveBest();ptr=null}
+}
+
+function rrect(ax,ay,aw,ah,r){
+  x.beginPath();
+  if(x.roundRect)x.roundRect(ax,ay,aw,ah,r);
+  else{
+    x.moveTo(ax+r,ay);x.arcTo(ax+aw,ay,ax+aw,ay+ah,r);x.arcTo(ax+aw,ay+ah,ax,ay+ah,r);
+    x.arcTo(ax,ay+ah,ax,ay,r);x.arcTo(ax,ay,ax+aw,ay,r);x.closePath();
+  }
+  x.fill();
+}
+function draw(){
+  x.fillStyle='#1f1c38';x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,255,255,.35)';
+  for(const s of stars)x.fillRect(s.x,((s.y-cam*s.sp)%H+H)%H,s.r,s.r);
+
+  for(const pl of plats){
+    const sy=pl.y-cam;
+    if(sy<-20||sy>H+20)continue;
+    x.globalAlpha=pl.gone?0.55:1;
+    x.fillStyle=pl.type==='break'?'#ef476f':pl.type==='moving'?'#4cc9f0':'#ffb703';
+    rrect(pl.x,sy,pl.w,pl.h,4);
+    if(pl.type==='break'){
+      x.fillStyle='rgba(22,20,42,.6)';
+      x.fillRect(pl.x+pl.w/2-1,sy+2,2,pl.h-4);
+    }
+    x.globalAlpha=1;
+  }
+
+  const py=p.y-cam;
+  x.fillStyle='#f1eefc';
+  rrect(p.x,py,PS,PS,7);
+  x.fillStyle='#1c1830';
+  x.beginPath();x.arc(p.x+8,py+11,2.6,0,7);x.arc(p.x+18,py+11,2.6,0,7);x.fill();
+  x.fillStyle='#ffb703';
+  x.fillRect(p.x+PS/2-4,py+19,8,2);
+
+  sc.textContent='Height '+score+'   Best '+best;
+
+  if(state!=='play'){
+    x.fillStyle='rgba(10,8,20,.74)';x.fillRect(0,0,W,H);
+    x.textAlign='center';
+    x.fillStyle='#ffb703';x.font='700 30px system-ui,sans-serif';
+    x.fillText(state==='ready'?'Sky Jumper':'Game over',W/2,H/2-70);
+    x.fillStyle='#fff';x.font='600 16px system-ui,sans-serif';
+    const lines=state==='ready'
+      ?['Bounce up the platforms and climb as high as you can.','Left / Right or A / D to steer. Drag on a phone.','Press Space or tap to start.']
+      :['Height '+score+'   Best '+best,'Press Space or tap to play again.'];
+    for(let i=0;i<lines.length;i++)x.fillText(lines[i],W/2,H/2-20+i*28);
+    x.fillStyle='#ef476f';
+    x.fillRect(W/2-70,H/2+70,44,10);
+    x.fillStyle='#4cc9f0';
+    x.fillRect(W/2-18,H/2+70,44,10);
+    x.fillStyle='#ffb703';
+    x.fillRect(W/2+34,H/2+70,44,10);
+    x.fillStyle='#a6a1c4';x.font='600 13px system-ui,sans-serif';
+    x.fillText('breaks',W/2-48,H/2+96);
+    x.fillText('moves',W/2+4,H/2+96);
+    x.fillText('solid',W/2+56,H/2+96);
+  }
+  if(pause&&state==='play'){
+    x.fillStyle='rgba(10,8,20,.6)';x.fillRect(0,0,W,H);
+    x.textAlign='center';x.fillStyle='#fff';x.font='700 26px system-ui,sans-serif';
+    x.fillText('Paused',W/2,H/2);
+    x.font='600 15px system-ui,sans-serif';
+    x.fillText('Press P to continue',W/2,H/2+28);
+  }
+}
+
+function loop(t){
+  if(!last)last=t;
+  let dt=t-last;last=t;
+  if(dt>100)dt=100;
+  acc+=dt;
+  let steps=0;
+  while(acc>=16.667&&steps<6){update();acc-=16.667;steps++}
+  if(acc>120)acc=0;
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function key(e){
+  const k=e.key.toLowerCase();
+  if(k==='arrowleft'||k==='arrowright'||k==='arrowup'||k==='arrowdown'||k===' ')e.preventDefault();
+  keys[k]=1;
+  if(k===' '||k==='enter'){
+    if(state==='ready')begin();
+    else if(state==='over'){reset();begin()}
+  }
+  if(k==='p'&&state==='play')pause=pause?0:1;
+}
+addEventListener('keydown',key);
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+
+function cx(e){const r=c.getBoundingClientRect();return (e.clientX-r.left)*W/(r.width||1)}
+c.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  try{if(c.setPointerCapture)c.setPointerCapture(e.pointerId)}catch(err){}
+  ptr=e.pointerId;ptrX=cx(e);
+  if(state==='ready')begin();
+  else if(state==='over'){reset();begin()}
+});
+c.addEventListener('pointermove',e=>{if(ptr===e.pointerId)ptrX=cx(e)});
+const release=e=>{if(ptr===e.pointerId)ptr=null};
+c.addEventListener('pointerup',release);
+c.addEventListener('pointercancel',release);
+c.addEventListener('pointerleave',release);
+
+btn.onclick=()=>{
+  if(state==='play'||state==='over')reset();
+  begin();
+  c.focus&&c.focus();
+};
+
+reset();
+requestAnimationFrame(loop);
+</script></body></html>

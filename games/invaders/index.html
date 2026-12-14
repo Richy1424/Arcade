@@ -1,0 +1,204 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Space Invaders</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
+canvas{background:#1f1c38;max-width:96vw;max-height:calc(100vh - 112px);border-radius:8px;touch-action:none}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+</style></head><body><div class="st" id="s">Score 0   Lives 3   Wave 1</div><canvas id="c" width="400" height="400"></canvas><button class="go" id="b">Start</button><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),sc=document.getElementById('s'),btn=document.getElementById('b');
+const W=400,H=400,COLS=8,ROWS=5,AW=28,AH=18,GX=14,GY=8;
+const COLORS=['#ef476f','#ffb703','#4cc9f0','#9d4edd','#06d6a0'];
+let state='ready',score=0,lives=3,wave=1,aliens=[],player,bullets=[],ebullets=[],bunkers=[];
+let dir=1,stepAcc=0,shootT=900,last=0,keys={},mouseX=null;
+
+function makeAliens(){
+  const totalW=COLS*AW+(COLS-1)*GX,sx=(W-totalW)/2,sy=50+Math.min(30,(wave-1)*10);
+  aliens=[];
+  for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++)aliens.push({x:sx+q*(AW+GX),y:sy+r*(AH+GY),r:r,alive:1});
+  dir=1;stepAcc=0;
+}
+function makeBunkers(){
+  bunkers=[];
+  [42,182,322].forEach(bx=>{
+    for(let r=0;r<4;r++)for(let q=0;q<6;q++){
+      if(r===3&&q>1&&q<4)continue;
+      bunkers.push({x:bx+q*6,y:332+r*6,a:1});
+    }
+  });
+}
+function resetField(){
+  score=0;lives=3;wave=1;
+  player={x:W/2-14,y:H-30,w:28,h:20};
+  makeAliens();makeBunkers();bullets=[];ebullets=[];shootT=900;mouseX=null;stepAcc=0;
+}
+function newGame(){resetField();state='playing';btn.textContent='Restart'}
+function gameOver(){state='over';btn.textContent='Play again';ebullets=[]}
+function setShip(v){player.x=Math.max(6,Math.min(W-6-player.w,v))}
+function shoot(){if(state==='playing'&&bullets.length<1)bullets.push({x:player.x+player.w/2,y:player.y-4})}
+function hitAlien(b){
+  for(const a of aliens){
+    if(a.alive&&b.x>a.x&&b.x<a.x+AW&&b.y>a.y&&b.y<a.y+AH){a.alive=0;score+=(ROWS-a.r)*10;return 1}
+  }
+  return 0;
+}
+function hitBunker(bx,by){
+  for(const k of bunkers){if(k.a&&bx>k.x&&bx<k.x+6&&by>k.y&&by<k.y+6){k.a=0;return 1}}
+  return 0;
+}
+function enemyShoot(){
+  if(ebullets.length>=Math.min(6,2+wave))return;
+  const cols={};
+  aliens.forEach(a=>{if(a.alive){const k=(a.x|0);if(!cols[k]||a.y>cols[k].y)cols[k]=a}});
+  const list=Object.keys(cols).map(k=>cols[k]);
+  if(!list.length)return;
+  const a=list[Math.random()*list.length|0];
+  ebullets.push({x:a.x+AW/2,y:a.y+AH});
+}
+function loseLife(){
+  lives--;ebullets=[];
+  if(lives<=0)gameOver();
+}
+
+function update(dt){
+  // ship
+  let mv=0;
+  if(keys.arrowleft||keys.a)mv-=1;
+  if(keys.arrowright||keys.d)mv+=1;
+  if(mv)setShip(player.x+mv*230*dt);
+  else if(mouseX!=null)setShip(player.x+Math.max(-300*dt,Math.min(300*dt,mouseX-player.x-player.w/2)));
+
+  // wave clear
+  const alive=aliens.filter(a=>a.alive).length;
+  if(!alive){
+    wave++;score+=100;makeAliens();bullets=[];ebullets=[];shootT=900;return;
+  }
+
+  // aliens march
+  stepAcc+=dt*1000;
+  const base=Math.max(90,520-(wave-1)*50);
+  const delay=Math.max(70,base*(0.25+0.75*alive/(COLS*ROWS)));
+  if(stepAcc>delay){
+    stepAcc=0;
+    let minX=W,maxX=0;
+    aliens.forEach(a=>{if(a.alive){minX=Math.min(minX,a.x);maxX=Math.max(maxX,a.x+AW)}});
+    const dx=8*dir;
+    if(minX+dx<6||maxX+dx>W-6){dir*=-1;aliens.forEach(a=>{if(a.alive)a.y+=10})}
+    else aliens.forEach(a=>{if(a.alive)a.x+=dx});
+  }
+  // aliens land
+  for(const a of aliens)if(a.alive&&a.y+AH>player.y-4){loseLife();if(state!=='playing')return;aliens.forEach(o=>o.alive=0);makeAliens();return}
+
+  // player bullets
+  for(const b of bullets){
+    const dy=-420*dt,n=Math.max(1,Math.ceil(Math.abs(dy)/4));
+    for(let i=0;i<n&&!b.dead;i++){
+      b.y+=dy/n;
+      if(hitAlien(b)||hitBunker(b.x,b.y)||b.y<6)b.dead=1;
+    }
+  }
+  bullets=bullets.filter(b=>!b.dead);
+
+  // enemy fire
+  shootT-=dt*1000;
+  if(shootT<=0){enemyShoot();shootT=Math.max(280,1300-wave*120)*(0.6+Math.random()*0.8)}
+
+  // enemy bullets
+  for(const b of ebullets){
+    const dy=170*dt,n=Math.max(1,Math.ceil(Math.abs(dy)/4));
+    for(let i=0;i<n&&!b.dead;i++){
+      b.y+=dy/n;
+      if(hitBunker(b.x,b.y)||b.y>H-4)b.dead=1;
+      else if(b.x>player.x&&b.x<player.x+player.w&&b.y>player.y&&b.y<player.y+player.h){
+        b.dead=1;loseLife();break;
+      }
+    }
+  }
+  ebullets=ebullets.filter(b=>!b.dead);
+}
+
+function drawAlien(a){
+  const ax=a.x,ay=a.y,col=COLORS[a.r%COLORS.length];
+  x.fillStyle=col;
+  x.fillRect(ax+6,ay+3,16,8);
+  x.fillRect(ax+10,ay,8,3);
+  x.fillRect(ax+2,ay+7,4,7);
+  x.fillRect(ax+AW-6,ay+7,4,7);
+  x.fillRect(ax+8,ay+13,4,5);
+  x.fillRect(ax+AW-12,ay+13,4,5);
+  x.fillStyle='#16142a';
+  x.fillRect(ax+10,ay+5,3,3);
+  x.fillRect(ax+AW-13,ay+5,3,3);
+}
+function drawShip(){
+  const px=player.x,py=player.y,w=player.w,h=player.h;
+  x.fillStyle='#ffb703';
+  x.beginPath();x.moveTo(px+w/2,py);x.lineTo(px+w,py+h);x.lineTo(px,py+h);x.closePath();x.fill();
+  x.fillStyle='#4cc9f0';
+  x.fillRect(px+w/2-2,py+4,4,h-4);
+}
+function overlay(title,sub){
+  x.fillStyle='rgba(22,20,42,.78)';x.fillRect(0,H/2-58,W,116);
+  x.textAlign='center';x.fillStyle='#ffb703';x.font='700 26px system-ui,sans-serif';
+  x.fillText(title,W/2,H/2-8);
+  x.fillStyle='#c9c5e4';x.font='600 15px system-ui,sans-serif';
+  x.fillText(sub,W/2,H/2+24);
+  x.textAlign='start';
+}
+function draw(){
+  x.fillStyle='#1f1c38';x.fillRect(0,0,W,H);
+  aliens.forEach(a=>{if(a.alive)drawAlien(a)});
+  x.fillStyle='#8ac926';
+  bunkers.forEach(b=>{if(b.a)x.fillRect(b.x,b.y,6,6)});
+  drawShip();
+  x.fillStyle='#fff';
+  bullets.forEach(b=>x.fillRect(b.x-1.5,b.y-9,3,10));
+  x.fillStyle='#ef476f';
+  ebullets.forEach(b=>x.fillRect(b.x-1.5,b.y,3,10));
+  if(state==='ready')overlay('Space Invaders','Press Start or Space to play');
+  if(state==='paused')overlay('Paused','Press P to resume');
+  if(state==='over')overlay('Game over','Score '+score+'  -  Press R or Play again');
+  sc.textContent='Score '+score+'   Lives '+lives+'   Wave '+wave;
+}
+function tick(t){
+  const dt=Math.min(50,last?t-last:16)/1000;last=t;
+  if(state==='playing')update(dt);
+  draw();
+  requestAnimationFrame(tick);
+}
+
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(['arrowleft','arrowright','arrowup','arrowdown',' ','a','d','p','r'].includes(k))e.preventDefault();
+  keys[k]=1;
+  if(k==='arrowleft'||k==='arrowright'||k==='a'||k==='d')mouseX=null;
+  if(k===' '||k==='arrowup'){if(state==='ready'||state==='over')newGame();else shoot()}
+  if(k==='p'){if(state==='playing')state='paused';else if(state==='paused')state='playing'}
+  if(k==='r')newGame();
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+
+function cpos(e){const r=c.getBoundingClientRect();return (e.clientX-r.left)*W/r.width}
+c.addEventListener('mousemove',e=>{if(state==='playing')mouseX=cpos(e)});
+c.addEventListener('mousedown',e=>{if(state==='playing'){setShip(cpos(e)-player.w/2);shoot()}});
+let tx=0,ty=0,tt=0,tmoved=0;
+c.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(state!=='playing'){if(state==='ready'||state==='over')newGame();return}
+  const t=e.touches[0];tx=t.clientX;ty=t.clientY;tt=Date.now();tmoved=0;mouseX=null;
+  setShip(cpos(t)-player.w/2);
+},{passive:false});
+c.addEventListener('touchmove',e=>{
+  e.preventDefault();if(state!=='playing')return;
+  const t=e.touches[0];
+  if(Math.abs(t.clientX-tx)>6||Math.abs(t.clientY-ty)>6)tmoved=1;
+  setShip(cpos(t)-player.w/2);
+},{passive:false});
+c.addEventListener('touchend',e=>{
+  e.preventDefault();if(state!=='playing')return;
+  if(!tmoved&&Date.now()-tt<300)shoot();
+},{passive:false});
+btn.onclick=()=>{btn.blur();newGame()};
+
+resetField();
+requestAnimationFrame(tick);
+</script></body></html>

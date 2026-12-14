@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect Four</title><style>
+html,body{margin:0;height:100%;background:#16142a;color:#fff;font:600 16px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:manipulation}
+button{font:inherit;cursor:pointer;color:#fff}.st{min-height:1.3em;text-align:center;padding:0 8px;color:#ffb703}
+.go{border:0;border-radius:999px;padding:8px 20px;background:#ffb703;color:#1c1830;font-weight:700}
+#wrap{width:min(94vw,420px)}
+#cols{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}
+#cols button{height:32px;border:0;border-radius:8px;background:#2a2650;color:#ffb703;font-size:14px;transition:background .15s}
+#cols button:hover:not(:disabled){background:#3a3566}
+#cols button:disabled{opacity:.35;cursor:default}
+#board{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:#2a2650;padding:6px;border-radius:12px}
+.cell{position:relative;aspect-ratio:1;border-radius:50%;background:#16142a}
+.cell.win{box-shadow:0 0 0 3px #ffb703 inset}
+.disc{position:absolute;inset:4%;border-radius:50%;background:#ffb703}
+.disc.p2{background:#ef476f}
+.disc.drop{animation:drop .22s ease-in}
+@keyframes drop{from{transform:translateY(calc(-1 * var(--d,0) * 100%))}to{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.disc.drop{animation:none}}
+</style></head><body>
+<div class="st" id="s"></div>
+<div id="wrap">
+  <div id="cols"><button data-c="0">1</button><button data-c="1">2</button><button data-c="2">3</button><button data-c="3">4</button><button data-c="4">5</button><button data-c="5">6</button><button data-c="6">7</button></div>
+  <div id="board"></div>
+</div>
+<button class="go" id="r">New game</button>
+<script>
+const R=6,C=7;
+const boardEl=document.getElementById('board'),st=document.getElementById('s');
+const colBtns=[...document.querySelectorAll('#cols button')];
+let b=[],over=false,lock=false;
+const idx=(r,c)=>r*C+c;
+
+function status(t){st.textContent=t}
+function reset(){
+  b=new Array(R*C).fill(0);over=false;lock=false;
+  boardEl.innerHTML=Array.from({length:R*C},(_,i)=>'<div class="cell" data-i="'+i+'"></div>').join('');
+  status('Your turn. Drop a yellow disc.');
+  setCols();
+}
+function setCols(){
+  colBtns.forEach((btn,c)=>{btn.disabled=over||lock||lowestRow(c)<0});
+}
+function lowestRow(c){
+  for(let r=R-1;r>=0;r--) if(!b[idx(r,c)]) return r;
+  return -1;
+}
+function drawDisc(i,p){
+  const cell=boardEl.children[i];
+  const r=Math.floor(i/C);
+  cell.innerHTML='<span class="disc p'+p+' drop" style="--d:'+(R-1-r)+'"></span>';
+}
+function winLine(p){
+  const dirs=[[0,1],[1,0],[1,1],[1,-1]];
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    if(b[idx(r,c)]!==p) continue;
+    for(const d of dirs){
+      const line=[];let rr=r,cc=c;
+      while(line.length<4&&rr>=0&&rr<R&&cc>=0&&cc<C&&b[idx(rr,cc)]===p){
+        line.push(idx(rr,cc));rr+=d[0];cc+=d[1];
+      }
+      if(line.length===4) return line;
+    }
+  }
+  return null;
+}
+function wouldWin(p,c){
+  const r=lowestRow(c);
+  if(r<0) return false;
+  b[idx(r,c)]=p;
+  const w=winLine(p)!==null;
+  b[idx(r,c)]=0;
+  return w;
+}
+function aiMove(){
+  const valid=[];
+  for(let c=0;c<C;c++) if(lowestRow(c)>=0) valid.push(c);
+  if(!valid.length) return -1;
+  for(const c of valid) if(wouldWin(2,c)) return c;
+  for(const c of valid) if(wouldWin(1,c)) return c;
+  for(const c of [3,2,4,1,5,0,6]) if(valid.includes(c)) return c;
+  return valid[0];
+}
+function place(c,p){
+  const r=lowestRow(c);
+  if(r<0) return false;
+  const i=idx(r,c);
+  b[i]=p;
+  drawDisc(i,p);
+  const line=winLine(p);
+  if(line){
+    over=true;
+    line.forEach(k=>boardEl.children[k].classList.add('win'));
+    status(p===1?'You win!':p===2?'Computer wins. Press R to retry.':'');
+  }else if(!b.includes(0)){
+    over=true;
+    status('Draw. No spaces left.');
+  }else{
+    status(p===1?'Computer thinking...':'Your turn.');
+  }
+  setCols();
+  return true;
+}
+function playerMove(c){
+  if(over||lock||c<0||c>=C) return;
+  if(!place(c,1)) return;
+  if(over){lock=false;return}
+  lock=true;setCols();
+  setTimeout(()=>{
+    const c2=aiMove();
+    if(c2>=0) place(c2,2);
+    if(!over){lock=false;status('Your turn.');setCols()}
+  },420);
+}
+colBtns.forEach(btn=>btn.onclick=()=>playerMove(+btn.dataset.c));
+boardEl.onclick=e=>{
+  const cell=e.target.closest('.cell');
+  if(cell) playerMove(+cell.dataset.i%C);
+};
+addEventListener('keydown',e=>{
+  if(/^[1-7]$/.test(e.key)){e.preventDefault();playerMove(+e.key-1)}
+  else if(e.key==='r'||e.key==='R'){reset()}
+});
+document.getElementById('r').onclick=reset;
+reset();
+</script></body></html>

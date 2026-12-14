@@ -4,7 +4,7 @@
    ============================================================ */
 const SITE = {
   name: "Unblocked Arcade",
-  tagline: "Ten quick games. No downloads, no sign-ups. Pick one and play.",
+  tagline: "Seventeen quick games. No downloads, no sign-ups. Pick one and play.",
   footer: "Made with plain HTML, CSS and JavaScript. All games on this site are original and free to use."
 };
 
@@ -31,6 +31,10 @@ const GAMES = [
   { id:"simon", title:"Simon Says", category:"Puzzle", description:"Watch the pattern, then repeat it.", thumb:"images/simon.svg", path:"games/simon/index.html", how:"Press Start and watch the colors. Repeat the pattern by clicking, or press keys 1-4.", credit:"Original game written for this site." },
   { id:"puzzle", title:"Picture Puzzle", category:"Puzzle", description:"Swap the tiles to rebuild the picture before time runs out.", thumb:"images/puzzle.svg", path:"games/puzzle/index.html", how:"Drag one tile onto another to swap them. Put all nine tiles in the right order before the bar runs out (15 seconds).", credit:"Picture Puzzle (pintu) from channingbreeze/games (github.com/channingbreeze/games), included under that repo's MIT License, lightly modified for this site. Built with Phaser 2.6.2 (MIT)." },
   { id:"obsidian", title:"Obsidian", category:"Action", description:"First-person wave shooter. Survive as long as you can.", thumb:"images/obsidian.svg", path:"games/obsidian/index.html", how:"Click to start and lock the mouse. WASD to move, mouse to aim, click or Space to shoot (arrow keys also turn). Esc pauses. Clear each wave of enemies to face a bigger one.", credit:"Obsidian, supplied by the site owner." },
+  { id:"tetris", title:"Tetris", category:"Puzzle", description:"Stack the falling blocks and clear lines.", thumb:"images/tetris.svg", path:"games/tetris/index.html", how:"Left/Right or A/D to move, Up or W to rotate, Down to soft drop, Space to hard drop. P pauses, R restarts. On a phone, use the buttons under the board.", credit:"Original falling-block game written for this site." },
+  { id:"connect4", title:"Connect Four", category:"Classic", description:"Drop discs and line up four in a row.", thumb:"images/connect4.svg", path:"games/connect4/index.html", how:"You are yellow. Click a column (or press 1-7) to drop a disc. The computer is red. Connect four to win. Press R for a new game.", credit:"Original game written for this site." },
+  { id:"invaders", title:"Space Invaders", category:"Action", description:"Shoot the marching aliens before they land.", thumb:"images/invaders.svg", path:"games/invaders/index.html", how:"Left/Right or A/D to move. Space or Up to shoot. P pauses, R restarts. On a phone, drag to move and tap to shoot. Clear a wave to face a faster one.", credit:"Original game written for this site." },
+  { id:"jumper", title:"Sky Jumper", category:"Arcade", description:"Bounce up the platforms and climb as high as you can.", thumb:"images/jumper.svg", path:"games/jumper/index.html", how:"Left/Right or A/D to steer. Space or Enter to start or retry. P pauses. On a phone, drag or tap a side to steer. Your best height is saved.", credit:"Original game written for this site." },
    { id:"Mantel", title:"Mantel Hub", category:"Classic", description:"A hub of games that claude won't add", thumb:"images/logo.png", path:"games/Mantle/index.html", how:"It a game hub I don't think you need a how to for this." }
   /* Example of an embedded third-party game (only if the owner allows embedding):
   ,{ id:"example", title:"Example", category:"Arcade", description:"...", thumb:"images/example.svg", embed:"https://example.com/game/", how:"...", credit:"Game by Name, license, link" }
